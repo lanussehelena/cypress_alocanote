@@ -53,7 +53,19 @@ describe('Suíte de Testes E2E - Gestão de Reservas e Notebooks (Alocanote)', (
       cy.get('[data-cy="btn-reservar"]').click();
     });
 
-    // Na tela NovaReserva, preenche a finalidade do agendamento
+    // Na tela NovaReserva, informa uma data futura única para evitar conflito de horário
+    const diasExtras = 15 + Math.floor(Math.random() * 300);
+    const dataFutura = new Date();
+    dataFutura.setDate(dataFutura.getDate() + diasExtras);
+    const dia = String(dataFutura.getDate()).padStart(2, '0');
+    const mes = String(dataFutura.getMonth() + 1).padStart(2, '0');
+    const ano = String(dataFutura.getFullYear());
+    const dataFormatada = `${dia}/${mes}/${ano}`;
+
+    cy.get('input[placeholder="DD/MM/AAAA"]').first().should('be.visible').clear().type(dataFormatada);
+    cy.get('input[placeholder="DD/MM/AAAA"]').last().should('be.visible').clear().type(dataFormatada);
+
+    // Preenche a finalidade do agendamento
     cy.get('textarea, input[placeholder*="Apresentação"]')
       .should('be.visible')
       .type('Uso em projeto de desenvolvimento e testes');
@@ -88,7 +100,8 @@ describe('Suíte de Testes E2E - Gestão de Reservas e Notebooks (Alocanote)', (
     cy.wait('@checkIn', { requestTimeout: 60000, responseTimeout: 60000 })
       .its('response.statusCode')
       .should('be.oneOf', [200, 204]);
-    cy.get('[data-cy="status-reserva"]').should('be.visible');
+    cy.wait('@getMyReservations', { requestTimeout: 60000, responseTimeout: 60000 });
+    cy.get('[data-cy="status-reserva"]').first().scrollIntoView().should('be.visible');
   });
 
   it('CT10: Realizar devolução de notebook em Minhas Reservas', () => {
@@ -118,6 +131,7 @@ describe('Suíte de Testes E2E - Gestão de Reservas e Notebooks (Alocanote)', (
     cy.wait('@finishReservation', { requestTimeout: 60000, responseTimeout: 60000 })
       .its('response.statusCode')
       .should('be.oneOf', [200, 204]);
-    cy.get('[data-cy="status-reserva"]').should('be.visible');
+    cy.wait('@getMyReservations', { requestTimeout: 60000, responseTimeout: 60000 });
+    cy.get('[data-cy="status-reserva"]').first().scrollIntoView().should('be.visible');
   });
 });

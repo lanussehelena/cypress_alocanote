@@ -17,6 +17,61 @@ Cypress.on('window:before:load', (win) => {
     return null;
   };
 
+  // Mock de geolocalização e permissão (evita bloqueio "Permissão de Localização Obrigatória" no Chrome/Electron)
+  const mockPosition = () => ({
+    coords: {
+      latitude: -7.1195,
+      longitude: -34.845,
+      accuracy: 20,
+      altitude: null,
+      altitudeAccuracy: null,
+      heading: null,
+      speed: null,
+    },
+    timestamp: Date.now(),
+  });
+
+  try {
+    Object.defineProperty(win.navigator, 'geolocation', {
+      value: {
+        getCurrentPosition: (success) => {
+          if (typeof success === 'function') {
+            success(mockPosition());
+          }
+        },
+        watchPosition: (success) => {
+          if (typeof success === 'function') {
+            success(mockPosition());
+          }
+          return 1;
+        },
+        clearWatch: () => {},
+      },
+      configurable: true,
+    });
+  } catch (e) {
+    // Fallback silencioso
+  }
+
+  try {
+    if (win.navigator.permissions && win.navigator.permissions.query) {
+      const origQuery = win.navigator.permissions.query.bind(win.navigator.permissions);
+      win.navigator.permissions.query = (descriptor) => {
+        if (descriptor && descriptor.name === 'geolocation') {
+          return Promise.resolve({
+            state: 'granted',
+            onchange: null,
+            addEventListener: () => {},
+            removeEventListener: () => {},
+          });
+        }
+        return origQuery(descriptor);
+      };
+    }
+  } catch (e) {
+    // Fallback silencioso
+  }
+
   // Mock automático para upload de foto de devolução no Expo Web (suporte completo headless)
   const origAppend = win.Node.prototype.appendChild;
   win.Node.prototype.appendChild = function (child) {
